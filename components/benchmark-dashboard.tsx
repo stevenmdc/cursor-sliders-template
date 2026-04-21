@@ -29,7 +29,7 @@ function createInitialFakeSliders(masterValue: number): FakeSliderState[] {
     title: slider.title,
     baseValue: slider.baseValue,
     displayValue: computeFakeSliderValue(slider.baseValue, masterValue),
-    selected: true,
+    selected: false,
   }));
 }
 
@@ -46,6 +46,7 @@ export function BenchmarkDashboard() {
   const [showSelectors, setShowSelectors] = useState<boolean>(false);
   const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const selectedCount = fakeSliders.filter((slider) => slider.selected).length;
+  const allSelected = showSelectors && fakeSliders.length > 0 && selectedCount === fakeSliders.length;
 
   useEffect(() => {
     return () => {
@@ -92,7 +93,7 @@ export function BenchmarkDashboard() {
         title: `Metric ${prev.length + 1}`,
         baseValue,
         displayValue: baseValue,
-        selected: true,
+        selected: showSelectors,
       },
     ]);
     setNextSliderId((prev) => prev + 1);
@@ -161,7 +162,7 @@ export function BenchmarkDashboard() {
   }
 
   return (
-    <main className="mx-auto my-4 min-h-[calc(100vh-2rem)] w-full max-w-2xl rounded-xl bg-white p-4 sm:my-6 sm:p-6">
+    <main className="mx-auto my-4 flex h-[calc(100vh-2rem)] max-h-[760px] w-full max-w-2xl flex-col rounded-xl bg-white p-4 sm:my-6 sm:p-8">
       <header className="mb-4 flex items-center gap-3">
         {isEditingMainTitle ? (
           <input
@@ -175,95 +176,122 @@ export function BenchmarkDashboard() {
                 setIsEditingMainTitle(false);
               }
             }}
-            className="min-w-0 flex-1 rounded border-0 px-2 py-1 text-base font-semibold text-zinc-800 outline-none focus:bg-zinc-100"
+            className="min-w-0 flex-1 rounded border-0 px-2 py-1 text-xl font-semibold text-zinc-800 outline-none focus:bg-zinc-100 sm:text-2xl"
           />
         ) : (
           <h1
-            onDoubleClick={() => setIsEditingMainTitle(true)}
-            className="min-w-0 flex-1 truncate rounded px-2 py-1 text-base font-semibold text-zinc-800"
-            title="Double click to edit"
+            onClick={() => setIsEditingMainTitle(true)}
+            className="min-w-0 flex-1 truncate rounded px-2 py-1 text-xl font-semibold text-zinc-800 sm:text-2xl"
+            title="Click to edit"
           >
             {mainTitle}
           </h1>
         )}
+        <button
+          type="button"
+          onClick={handleAddSlider}
+          aria-label="Add slider"
+          className="flex h-8 w-8 items-center justify-center rounded-full bg-transparent text-zinc-800 hover:bg-zinc-100"
+        >
+          <Plus className="h-4 w-4" />
+        </button>
       </header>
 
-      <div className="space-y-3">
-        <div className="flex items-center justify-between gap-3 px-2 text-sm text-zinc-700">
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={showSelectors}
-              onChange={(event) => handleAllSelectionChange(event.currentTarget.checked)}
-              aria-label="Selection mode"
-              className="h-4 w-4 accent-zinc-600"
-            />
-            <span>Selection</span>
-          </label>
-
-          <button
-            type="button"
-            onClick={handleAddSlider}
-            aria-label="Add slider"
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-transparent text-zinc-800 hover:bg-zinc-100"
-          >
-            <Plus className="h-4 w-4" />
-          </button>
+      <div className="relative min-h-0 flex-1 space-y-3 overflow-y-auto">
+        <div className="pointer-events-none absolute left-0 top-0 z-10 flex w-8 justify-center">
+          <input
+            type="checkbox"
+            checked={allSelected}
+            onChange={(event) => handleAllSelectionChange(event.currentTarget.checked)}
+            aria-label="Select all sliders"
+            className={`pointer-events-auto h-4 w-4 accent-zinc-600 transition-opacity ${
+              allSelected ? "opacity-100" : "opacity-5"
+            }`}
+          />
         </div>
 
         {showSelectors && selectedCount > 0 ? (
-          <div className="flex items-center justify-between rounded bg-zinc-50 px-3 py-2 text-sm text-zinc-700">
-            <span>{selectedCount} selected</span>
-            <button
-              type="button"
-              onClick={handleDeleteSelected}
-              className="inline-flex items-center gap-1 rounded px-2 py-1 text-zinc-700 hover:bg-zinc-200"
-            >
-              <Trash2 className="h-4 w-4" />
-              Delete selected
-            </button>
+          <div className="grid grid-cols-[2rem_minmax(0,1fr)_2rem] gap-2">
+            <div />
+            <div className="flex items-center justify-between rounded bg-zinc-50 px-3 py-2 text-sm text-zinc-700">
+              <span>{selectedCount} selected</span>
+              <button
+                type="button"
+                onClick={handleDeleteSelected}
+                className="inline-flex items-center gap-1 rounded px-2 py-1 text-zinc-700 hover:bg-zinc-200"
+              >
+                <Trash2 className="h-4 w-4" />
+                Delete selected
+              </button>
+            </div>
+            <div />
           </div>
         ) : null}
 
         {fakeSliders.map((slider) => (
-          <SliderCard
+          <div
             key={slider.id}
-            id={slider.id}
-            title={slider.title}
-            value={slider.displayValue}
-            showSelector={showSelectors}
-            selected={slider.selected}
-            onSelectedChange={(selected) => handleFakeSelectionChange(slider.id, selected)}
-            onChange={(nextValue) => handleFakeDrag(slider.id, nextValue)}
-            onTitleChange={(nextTitle) => handleTitleChange(slider.id, nextTitle)}
-          />
+            className="grid grid-cols-[2rem_minmax(0,1fr)_2rem] items-center gap-2"
+          >
+            <div className="flex items-center justify-center">
+              {showSelectors ? (
+                <input
+                  type="checkbox"
+                  checked={slider.selected}
+                  onChange={(event) => handleFakeSelectionChange(slider.id, event.currentTarget.checked)}
+                  aria-label={`Select ${slider.title}`}
+                  className="h-4 w-4 accent-zinc-600"
+                />
+              ) : null}
+            </div>
+            <SliderCard
+              id={slider.id}
+              title={slider.title}
+              value={slider.displayValue}
+              onChange={(nextValue) => handleFakeDrag(slider.id, nextValue)}
+              onTitleChange={(nextTitle) => handleTitleChange(slider.id, nextTitle)}
+            />
+            <div />
+          </div>
         ))}
 
         {fakeSliders.length === 0 ? (
-          <p className="rounded bg-zinc-50 p-4 text-sm text-zinc-600">
-            Aucun fake slider. Clique sur `Add slider`.
-          </p>
+          <div className="grid grid-cols-[2rem_minmax(0,1fr)_2rem] gap-2">
+            <div />
+            <p className="rounded bg-zinc-50 p-4 text-sm text-zinc-600">
+              Aucun fake slider. Clique sur `Add slider`.
+            </p>
+            <div />
+          </div>
         ) : null}
 
-        <SliderCard
-          id="master-slider"
-          title={masterTitle}
-          value={masterValue}
-          isMaster
-          onChange={handleMasterChange}
-          onTitleChange={(nextTitle) => setMasterTitle(nextTitle.slice(0, 48))}
-        />
+        <div className="grid grid-cols-[2rem_minmax(0,1fr)_2rem] gap-2">
+          <div />
+          <SliderCard
+            id="master-slider"
+            title={masterTitle}
+            value={masterValue}
+            isMaster
+            onChange={handleMasterChange}
+            onTitleChange={(nextTitle) => setMasterTitle(nextTitle.slice(0, 48))}
+          />
+          <div />
+        </div>
 
         {deleteUndo ? (
-          <div className="flex items-center justify-between rounded bg-zinc-100 px-3 py-2 text-sm text-zinc-700">
-            <span>{deleteUndo.count} slider(s) deleted</span>
-            <button
-              type="button"
-              onClick={handleUndoDelete}
-              className="rounded px-2 py-1 font-medium hover:bg-zinc-200"
-            >
-              Undo
-            </button>
+          <div className="grid grid-cols-[2rem_minmax(0,1fr)_2rem] gap-2">
+            <div />
+            <div className="flex items-center justify-between rounded bg-zinc-100 px-3 py-2 text-sm text-zinc-700">
+              <span>{deleteUndo.count} slider(s) deleted</span>
+              <button
+                type="button"
+                onClick={handleUndoDelete}
+                className="rounded px-2 py-1 font-medium hover:bg-zinc-200"
+              >
+                Undo
+              </button>
+            </div>
+            <div />
           </div>
         ) : null}
       </div>

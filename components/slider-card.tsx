@@ -6,9 +6,6 @@ type SliderCardProps = {
   id: string;
   title: string;
   value: number;
-  showSelector?: boolean;
-  selected?: boolean;
-  onSelectedChange?: (selected: boolean) => void;
   isMaster?: boolean;
   onChange: (nextValue: number) => void;
   onRelease?: () => void;
@@ -30,9 +27,6 @@ export function SliderCard({
   id,
   title,
   value,
-  showSelector = false,
-  selected = false,
-  onSelectedChange,
   onChange,
   onRelease,
   onTitleChange,
@@ -44,16 +38,6 @@ export function SliderCard({
   return (
     <article className="relative rounded-md bg-transparent p-2">
       <div className="mb-3 flex items-center gap-3">
-        {showSelector ? (
-          <input
-            type="checkbox"
-            checked={selected}
-            onChange={(event) => onSelectedChange?.(event.currentTarget.checked)}
-            aria-label={`Select ${title}`}
-            className="h-4 w-4 shrink-0 accent-zinc-600"
-          />
-        ) : null}
-
         {onTitleChange ? (
           <input
             type="text"
@@ -70,31 +54,33 @@ export function SliderCard({
         </output>
       </div>
 
-      <input
-        id={id}
-        type="range"
-        min={SLIDER_MIN}
-        max={SLIDER_MAX}
-        value={safeValue}
-        style={
-          {
-            "--slider-color": "#71717a",
-            "--slider-progress": sliderProgress,
-            "--slider-left-color": sliderLeftColor,
-          } as React.CSSProperties
-        }
-        onChange={(event) => onChange(Number(event.currentTarget.value))}
-        onPointerUp={() => onRelease?.()}
-        onMouseUp={() => onRelease?.()}
-        onTouchEnd={() => onRelease?.()}
-        onBlur={() => onRelease?.()}
-        onKeyUp={(event) => {
-          if (RELEASE_KEYS.has(event.key)) {
-            onRelease?.();
+      <div className="pl-2">
+        <input
+          id={id}
+          type="range"
+          min={SLIDER_MIN}
+          max={SLIDER_MAX}
+          value={safeValue}
+          style={
+            {
+              "--slider-color": "#71717a",
+              "--slider-progress": sliderProgress,
+              "--slider-left-color": sliderLeftColor,
+            } as React.CSSProperties
           }
-        }}
-        className="slider-input-clean w-full"
-      />
+          onChange={(event) => onChange(Number(event.currentTarget.value))}
+          onPointerUp={() => onRelease?.()}
+          onMouseUp={() => onRelease?.()}
+          onTouchEnd={() => onRelease?.()}
+          onBlur={() => onRelease?.()}
+          onKeyUp={(event) => {
+            if (RELEASE_KEYS.has(event.key)) {
+              onRelease?.();
+            }
+          }}
+          className="slider-input-clean w-full"
+        />
+      </div>
     </article>
   );
 }
